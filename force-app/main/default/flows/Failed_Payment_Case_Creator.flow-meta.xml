@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionCalls>
+        <name>Parse_Data_Cloud_Payment_Alert</name>
+        <label>Parse Data Cloud Payment Alert</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>DataCloudPaymentAlertParser</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Is_Valid_Failed_Payment</targetReference>
+        </connector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>payloadJson</name>
+            <value>
+                <elementReference>$Record.PayloadCurrentValue</elementReference>
+                <inputConfiguratorMode>Resource</inputConfiguratorMode>
+            </value>
+        </inputParameters>
+        <nameSegment>DataCloudPaymentAlertParser</nameSegment>
+        <offset>0</offset>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </actionCalls>
+    <apiVersion>68.0</apiVersion>
+    <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
+    <decisions>
+        <description>Check existing case is not created -&gt; protect duplicacy of Case .</description>
+        <name>Is_Valid_Failed_Payment</name>
+        <label>Is Valid Failed Payment?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnectorLabel>Default Outcome</defaultConnectorLabel>
+        <rules>
+            <name>Is_Valid</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Parse_Data_Cloud_Payment_Alert.paymentStatus</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Failed</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Parse_Data_Cloud_Payment_Alert.paymentId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Check_Case_Exist</targetReference>
+            </connector>
+            <label>Is Valid</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>when find the case is not exist so take decision on those who has pyament status= failed and no Case (ticket)</description>
+        <name>No_Duplicate</name>
+        <label>No Duplicate?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnectorLabel>Default Outcome</defaultConnectorLabel>
+        <rules>
+            <name>No_Duplicate_Case</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Check_Case_Exist.Id</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Payment_Fail_Case_Through_Data_cloud</targetReference>
+            </connector>
+            <label>No Duplicate Case</label>
+        </rules>
+    </decisions>
+    <description>Payment failed Case creator through Data loader using Flow ( Automation ) .</description>
+    <environments>Default</environments>
+    <interviewLabel>Failed_Payment_Case_Creator {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Failed_Payment_Case_Creator</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>OriginBuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <recordCreates>
+        <description>Readable Description (dropdown se) and automatically Case Creation while payment status= Failed</description>
+        <name>Payment_Fail_Case_Through_Data_cloud</name>
+        <label>Payment Fail Case Through Data cloud</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputAssignments>
+            <field>ContactId</field>
+            <value>
+                <elementReference>Parse_Data_Cloud_Payment_Alert.contactId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Description</field>
+            <value>
+                <elementReference>Parse_Data_Cloud_Payment_Alert.readableDescription</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Payment_Id__c</field>
+            <value>
+                <elementReference>Parse_Data_Cloud_Payment_Alert.paymentId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Priority</field>
+            <value>
+                <stringValue>Critical</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Subject</field>
+            <value>
+                <stringValue>Payment Failed - {!Parse_Data_Cloud_Payment_Alert.paymentId}</stringValue>
+            </value>
+        </inputAssignments>
+        <object>Case</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <recordLookups>
+        <description>Here we check the payment = failed case is already exist or not so that we can prevent creation of duplicate Case.</description>
+        <name>Check_Case_Exist</name>
+        <label>Check Case Exist</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>No_Duplicate</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Payment_Id__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Parse_Data_Cloud_Payment_Alert.paymentId</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Case</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <start>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Parse_Data_Cloud_Payment_Alert</targetReference>
+        </connector>
+        <flowRunAsUser>TriggeringUser</flowRunAsUser>
+        <object>DataObjectDataChgEvent</object>
+        <triggerType>PlatformEvent</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>
